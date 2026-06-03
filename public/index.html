@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Scanner - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"/>
+                        <rect x="14" y="3" width="7" height="7"/>
+                        <rect x="3" y="14" width="7" height="7"/>
+                        <rect x="14" y="14" width="3" height="3"/>
+                        <line x1="21" y1="14" x2="21" y2="14.01"/>
+                        <line x1="21" y1="21" x2="21" y2="21.01"/>
+                        <line x1="14" y1="21" x2="14.01" y2="21"/>
+                    </svg>
+                    <h1>QR Scanner</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-outline" id="clearHistoryBtn" title="Clear History">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3,6 5,6 21,6"/>
+                            <path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/>
+                        </svg>
+                        Clear History
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="dashboard-grid">
+                <!-- Scanner Section -->
+                <section class="scanner-section card">
+                    <div class="card-header">
+                        <h2>Scanner</h2>
+                        <div class="view-toggle">
+                            <button class="toggle-btn active" data-view="camera">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M23,19a2,2,0,0,1-2,2H3a2,2,0,0,1-2-2V8a2,2,0,0,1,2-2h4l2-3h6l2,3h4a2,2,0,0,1,2,2Z"/>
+                                    <circle cx="12" cy="13" r="4"/>
+                                </svg>
+                                Camera
+                            </button>
+                            <button class="toggle-btn" data-view="upload">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21,15v4a2,2,0,0,1-2,2H5a2,2,0,0,1-2-2v-4"/>
+                                    <polyline points="17,8 12,3 7,8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                                Upload
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <!-- Camera View -->
+                        <div id="cameraView" class="scanner-view active">
+                            <div class="scanner-container">
+                                <video id="video" autoplay playsinline></video>
+                                <div class="scanner-overlay">
+                                    <div class="scanner-frame">
+                                        <div class="corner top-left"></div>
+                                        <div class="corner top-right"></div>
+                                        <div class="corner bottom-left"></div>
+                                        <div class="corner bottom-right"></div>
+                                        <div class="scan-line"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="scanner-status" id="scannerStatus">
+                                <span class="status-dot"></span>
+                                <span class="status-text">Initializing camera...</span>
+                            </div>
+                        </div>
+
+                        <!-- Upload View -->
+                        <div id="uploadView" class="scanner-view">
+                            <div class="upload-area" id="uploadArea">
+                                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21,15v4a2,2,0,0,1-2,2H5a2,2,0,0,1-2-2v-4"/>
+                                    <polyline points="17,8 12,3 7,8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                                <p>Drag & drop an image here or click to browse</p>
+                                <input type="file" id="fileInput" accept="image/*" hidden>
+                            </div>
+                            <div class="upload-preview" id="uploadPreview" style="display: none;">
+                                <img id="previewImage" alt="Preview">
+                                <button class="btn btn-primary" id="scanImageButton">Scan Image</button>
+                            </div>
+                        </div>
+
+                        <!-- Canvas for image processing (hidden) -->
+                        <canvas id="canvas" style="display: none;"></canvas>
+                    </div>
+                </section>
+
+                <!-- Result Section -->
+                <section class="result-section card">
+                    <div class="card-header">
+                        <h2>Scan Result</h2>
+                        <span class="badge" id="resultBadge" style="display: none;">-</span>
+                    </div>
+                    
+                    <div class="card-body">
+                        <div id="noResult" class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="8" x2="12" y2="12"/>
+                                <line x1="12" y1="16" x2="12.01" y2="16"/>
+                            </svg>
+                            <p>Scan a QR code to see results here</p>
+                        </div>
+
+                        <div id="resultContent" class="result-content" style="display: none;">
+                            <div class="result-header">
+                                <div class="result-type" id="resultType">
+                                    <span class="type-icon" id="typeIcon"></span>
+                                    <span class="type-label" id="typeLabel">-</span>
+                                </div>
+                                <span class="result-time" id="resultTime">-</span>
+                            </div>
+
+                            <div class="result-body">
+                                <div class="result-section">
+                                    <h4>Raw Data</h4>
+                                    <div class="result-data" id="rawData">-</div>
+                                </div>
+
+                                <div class="result-section" id="urlSection" style="display: none;">
+                                    <h4>URL Details</h4>
+                                    <div class="detail-grid">
+                                        <div class="detail-item">
+                                            <span class="detail-label">Protocol</span>
+                                            <span class="detail-value" id="urlProtocol">-</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <span class="detail-label">Hostname</span>
+                                            <span class="detail-value" id="urlHostname">-</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <span class="detail-label">Path</span>
+                                            <span class="detail-value" id="urlPath">-</span>
+                                        </div>
+                                    </div>
+                                    <a href="#" class="btn btn-primary" id="openUrlBtn" target="_blank" rel="noopener">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M18,13v6a2,2,0,0,1-2,2H5a2,2,0,0,1-2-2V8a2,2,0,0,1,2-2h6"/>
+                                            <polyline points="15,3 21,3 21,9"/>
+                                            <line x1="10" y1="14" x2="21" y2="3"/>
+                                        </svg>
+                                        Open URL
+                                    </a>
+                                </div>
+
+                                <div class="result-section" id="wifiSection" style="display: none;">
+                                    <h4>WiFi Details</h4>
+                                    <div class="detail-grid">
+                                        <div class="detail-item">
+                                            <span class="detail-label">SSID</span>
+                                            <span class="detail-value" id="wifiSsid">-</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <span class="detail-label">Security</span>
+                                            <span class="detail-value" id="wifiType">-</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <span class="detail-label">Password</span>
+                                            <span class="detail-value" id="wifiPassword">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="result-section" id="vcardSection" style="display: none;">
+                                    <h4>Contact Details</h4>
+                                    <div class="detail-grid">
+                                        <div class="detail-item">
+                                            <span class="detail-label">Name</span>
+                                            <span class="detail-value" id="vcardName">-</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <span class="detail-label">Phone</span>
+                                            <span class="detail-value" id="vcardPhone">-</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <span class="detail-label">Email</span>
+                                            <span class="detail-value" id="vcardEmail">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="result-section" id="jsonSection" style="display: none;">
+                                    <h4>JSON Data</h4>
+                                    <pre class="json-display" id="jsonData">-</pre>
+                                </div>
+
+                                <div class="result-actions">
+                                    <button class="btn btn-outline" id="copyBtn">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                            <path d="M5,15H4a2,2,0,0,1-2-2V4a2,2,0,0,1,2-2h9a2,2,0,0,1,2,2v1"/>
+                                        </svg>
+                                        Copy Data
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- History Section -->
+            <section class="history-section card">
+                <div class="card-header">
+                    <h2>Scan History</h2>
+                    <span class="count-badge" id="historyCount">0 scans</span>
+                </div>
+                
+                <div class="card-body">
+                    <div id="noHistory" class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12,6 12,12 16,14"/>
+                        </svg>
+                        <p>No scan history yet</p>
+                    </div>
+
+                    <div class="history-list" id="historyList">
+                        <!-- History items will be dynamically added here -->
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast Notification -->
+        <div class="toast" id="toast">
+            <span class="toast-message" id="toastMessage"></span>
+        </div>
+    </div>
+
+    <!-- Load jsQR library -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
